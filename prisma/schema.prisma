@@ -1,0 +1,36 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Pet {
+  id        Int        @id @default(autoincrement())
+  name      String
+  age       Int
+  breed     String
+  photo     String
+  createdAt DateTime   @default(now())
+
+  adoptions Adoption[]
+}
+
+model Adoption {
+  id        Int      @id @default(autoincrement())
+  petId     Int
+  name      String
+  message   String
+  status    Status    @default(PENDING)
+  createdAt DateTime  @default(now())
+
+  pet       Pet       @relation(fields: [petId], references: [id])
+}
+
+enum Status {
+  PENDING
+  APPROVED
+  REJECTED
+}
