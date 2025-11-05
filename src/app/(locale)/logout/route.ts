@@ -1,0 +1,1 @@
+import { NextResponse } from 'next/server'; export async function GET(req:Request){const r=NextResponse.redirect(new URL('/',req.url)); r.cookies.set('userEmail','',{path:'/',maxAge:0}); r.cookies.set('session','',{path:'/',maxAge:0}); return r }

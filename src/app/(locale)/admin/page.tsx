@@ -1,0 +1,1 @@
+import Link from 'next/link'; export default function AdminHome(){return(<main className='space-y-4'><h1 className='text-xl font-bold'>관리자</h1><ul className='list-disc pl-5'><li><Link href='/admin/applications'>입양 신청 목록</Link></li></ul><a className='underline text-sm' href='/logout'>로그아웃</a></main>)}

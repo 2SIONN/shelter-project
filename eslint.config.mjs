@@ -1,5 +1,9 @@
+import { dirname } from 'path'
+import { fileURLToPath } from 'url'
+import { FlatCompat } from '@eslint/eslintrc'
+
 import js from '@eslint/js'
-import { defineConfig, globalIgnores } from 'eslint/config'
+import { defineConfig } from 'eslint/config'
 import prettierOff from 'eslint-config-prettier/flat'
 import importPlugin from 'eslint-plugin-import'
 import react from 'eslint-plugin-react'
@@ -7,11 +11,27 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import unusedImports from 'eslint-plugin-unused-imports'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
-import next from '@next/eslint-plugin-next'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
+
+const compat = new FlatCompat({ baseDirectory: __dirname })
 
 export default defineConfig([
-  globalIgnores(['node_modules', 'dist', 'build', '.vite', '.turbo', '.next', 'out', 'coverage']),
-
+  ...compat.extends('next/core-web-vitals', 'next/typescript'),
+  {
+    ignores: [
+      'node_modules/**',
+      '.next/**',
+      'out/**',
+      'build/**',
+      'dist/**',
+      '.vite/**',
+      '.turbo/**',
+      'coverage/**',
+      'next-env.d.ts',
+    ],
+  },
   {
     settings: {
       react: { version: 'detect' },
@@ -20,15 +40,6 @@ export default defineConfig([
       },
     },
   },
-
-  {
-    files: ['**/*.{js,jsx,ts,tsx}'],
-    plugins: { '@next/next': next },
-    rules: {
-      ...next.configs['core-web-vitals'].rules,
-    },
-  },
-
   {
     files: ['**/*.{js,jsx}', 'src/**/*.{js,jsx}'],
     plugins: {
@@ -36,23 +47,13 @@ export default defineConfig([
       import: importPlugin,
       'react-hooks': reactHooks,
       'unused-imports': unusedImports,
-      // 'react-refresh': reactRefresh, // ← Vite 프로젝트에서만 활성화
     },
-    extends: [
-      js.configs.recommended,
-      react.configs.flat.recommended,
-      // reactRefresh.configs.vite, // ← Next에선 사용 안 함
-      prettierOff,
-    ],
+    extends: [js.configs.recommended, react.configs.flat.recommended, prettierOff],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
       globals: globals.browser,
-      parserOptions: {
-        ecmaVersion: 'latest',
-        sourceType: 'module',
-        ecmaFeatures: { jsx: true },
-      },
+      parserOptions: { ecmaFeatures: { jsx: true } },
     },
     rules: {
       'no-var': 'error',
@@ -70,7 +71,6 @@ export default defineConfig([
       'arrow-body-style': ['warn', 'as-needed'],
       'no-useless-return': 'warn',
       yoda: ['error', 'never'],
-
       'import/no-duplicates': 'error',
       'import/newline-after-import': ['warn', { count: 1 }],
       'import/order': [
@@ -81,11 +81,9 @@ export default defineConfig([
           groups: ['builtin', 'external', 'internal', ['parent', 'sibling', 'index'], 'type'],
         },
       ],
-
       'no-unused-vars': 'off',
       'unused-imports/no-unused-imports': 'error',
       'unused-imports/no-unused-vars': ['off', { args: 'after-used', ignoreRestSiblings: true }],
-
       'react/prop-types': 'off',
       'react/react-in-jsx-scope': 'off',
       'react/jsx-uses-react': 'off',
@@ -101,7 +99,6 @@ export default defineConfig([
       'react-hooks/exhaustive-deps': 'warn',
     },
   },
-
   {
     files: ['**/*.{ts,tsx}', 'src/**/*.{ts,tsx}'],
     plugins: {
@@ -111,12 +108,16 @@ export default defineConfig([
       'react-hooks': reactHooks,
       'unused-imports': unusedImports,
     },
-    extends: [prettierOff],
+    extends: [
+      ...tseslint.configs.recommendedTypeChecked,
+      ...tseslint.configs.stylisticTypeChecked,
+      prettierOff,
+    ],
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {
         project: ['./tsconfig.json'],
-        tsconfigRootDir: import.meta.dirname,
+        tsconfigRootDir: __dirname,
         ecmaVersion: 'latest',
         sourceType: 'module',
         ecmaFeatures: { jsx: true },
@@ -125,11 +126,9 @@ export default defineConfig([
     },
     rules: {
       'no-undef': 'off',
-
       'no-unused-vars': 'off',
       '@typescript-eslint/no-unused-vars': 'off',
       'unused-imports/no-unused-imports': 'error',
-
       'import/no-duplicates': 'error',
       'import/newline-after-import': ['warn', { count: 1 }],
       'import/order': [
@@ -139,6 +138,12 @@ export default defineConfig([
           alphabetize: { order: 'asc', caseInsensitive: true },
           groups: ['builtin', 'external', 'internal', ['parent', 'sibling', 'index'], 'type'],
         },
+      ],
+      '@typescript-eslint/no-floating-promises': 'warn',
+      '@typescript-eslint/await-thenable': 'warn',
+      '@typescript-eslint/no-misused-promises': [
+        'warn',
+        { checksVoidReturn: { attributes: false } },
       ],
 
       ...react.configs.flat.recommended.rules,
@@ -153,7 +158,6 @@ export default defineConfig([
       'react-hooks/exhaustive-deps': 'warn',
     },
   },
-
   {
     files: [
       'eslint.config.*',
@@ -165,6 +169,15 @@ export default defineConfig([
     languageOptions: {
       sourceType: 'module',
       globals: globals.node,
+    },
+  },
+  {
+    files: ['**/*.{test,spec}.{js,jsx,ts,tsx}'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.jest,
+      },
     },
   },
 ])

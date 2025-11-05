@@ -1,0 +1,25 @@
+import { z } from 'zod';
+export const createApplicationSchema = z.object({
+  petId: z.string().optional(),
+  applicant: z.object({ name: z.string().min(1), email: z.string().email(), phone: z.string().optional(), instagram: z.string().optional() }),
+  payload: z.object({
+    consentPrivacy: z.boolean(),
+    pickupAvailability: z.enum(['yes','no','other']).default('yes'),
+    householdCount: z.number().int().min(1),
+    householdDescription: z.string().min(1),
+    householdConsensus: z.string().min(1),
+    primaryCaregiver: z.string().min(1),
+    dwellingType: z.string().min(1),
+    tenureType: z.string().min(1),
+    petPolicy: z.string().min(1),
+    stayPlan: z.string().min(1),
+    motivation: z.string().min(1),
+    deliberationDuration: z.string().min(1),
+    walkFrequency: z.string().min(1),
+    careBudgetMonthly: z.string().min(1),
+    neighborConflictPlan: z.string().min(1),
+    hierarchyConflictPlan: z.string().min(1),
+    carePlan: z.string().min(1),
+    additionalMessage: z.string().optional(),
+  }),
+});

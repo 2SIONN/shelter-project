@@ -1,0 +1,1 @@
+import * as React from 'react'; import { cn } from '@/lib/utils'; export const Textarea=React.forwardRef<HTMLTextAreaElement,React.TextareaHTMLAttributes<HTMLTextAreaElement>>(function T({className,...p},ref){return <textarea ref={ref} className={cn('w-full rounded-md border p-2 text-sm',className)} {...p} />});

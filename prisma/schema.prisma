@@ -7,30 +7,367 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum Sex {
+  male
+  female
+  unknown
+}
+
+enum PetStatus {
+  available
+  reserved
+  adopted
+  archived
+}
+
+enum Size {
+  xs
+  s
+  m
+  l
+  xl
+}
+
+enum YesNoOther {
+  yes
+  no
+  other
+}
+
+enum ApplicationStatus {
+  draft
+  pending
+  under_review
+  approved
+  rejected
+  withdrawn
+  canceled
+}
+
+enum Gender {
+  male
+  female
+  other
+  undisclosed
+}
+
+enum MaritalStatus {
+  single
+  married
+  other
+  undisclosed
+}
+
+enum DwellingType {
+  apartment
+  villa_rowhouse
+  officetel
+  studio_one_room
+  detached_house
+  other
+}
+
+enum TenureType {
+  owned
+  jeonse
+  wolse
+  other
+}
+
+enum PetPolicy {
+  allowed
+  not_allowed
+  not_discussed
+  other
+}
+
+enum StayPlan {
+  move_in_6m
+  move_in_1y
+  move_in_3y
+  stay_3_to_5y
+  other
+}
+
+enum WalkFrequency {
+  daily_1_plus
+  daily_2_plus
+  daily_3_plus
+  weekly_2_to_3
+  difficult_env
+  other
+}
+
+enum CareBudgetMonthly {
+  krw_50k
+  krw_100k
+  krw_300k
+  krw_500k
+  krw_1m
+  krw_2m
+  minimize_spend
+  other
+}
+
+enum OffLeashPlace {
+  home
+  office
+  quiet_trail
+  dog_facility
+  empty_park
+  fenced_outdoor_park
+  anywhere_if_well_trained
+}
+
+enum SeparationReason {
+  foster_period_finished
+  foster_adopted_elsewhere
+  passed_old_age_or_illness
+  passed_accident
+  lost
+  transferred_to_other_person
+  other
+}
+
+enum Role {
+  ADMIN
+  REVIEWER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  role         Role     @default(REVIEWER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  emailVerified Boolean   @default(false)
+  image         String?
+  sessions      Session[]
+  accounts      Account[]
+
+  @@index([role])
+  @@map("user")
+}
+
 model Pet {
-  id        Int        @id @default(autoincrement())
-  name      String
-  age       Int
-  breed     String
-  photo     String
-  createdAt DateTime   @default(now())
+  id           String    @id @default(cuid())
+  name         String
+  age          Int
+  species      String    @default("dog")
+  breed        String?
+  sex          Sex       @default(unknown)
+  size         Size?
+  weightKg     Decimal?
+  photo        String?
+  photos       Photo[]
+  description  String?
+  healthNote   String?
+  sterilized   Boolean?
+  vaccinated   Boolean?
+  microchipped Boolean?
+  rescuedAt    DateTime?
+  adoptedAt    DateTime?
+  status       PetStatus @default(available)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
 
-  adoptions Adoption[]
+  applications AdoptionApplication[]
+
+  @@index([name])
+  @@index([status, updatedAt])
+  @@index([species, breed])
 }
 
-model Adoption {
-  id        Int      @id @default(autoincrement())
-  petId     Int
-  name      String
-  message   String
-  status    Status    @default(PENDING)
+model Photo {
+  id        String   @id @default(cuid())
+  petId     String
+  pet       Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([petId, order])
+}
+
+model Applicant {
+  id            String        @id @default(cuid())
+  name          String
+  email         String        @unique
+  phone         String?
+  birthDate     DateTime?
+  gender        Gender        @default(undisclosed)
+  maritalStatus MaritalStatus @default(undisclosed)
+  instagram     String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  applications AdoptionApplication[]
+
+  @@index([name])
+  @@index([phone])
+}
+
+model AdoptionApplication {
+  id String @id @default(cuid())
+
+  petId             String?
+  pet               Pet?    @relation(fields: [petId], references: [id], onDelete: SetNull)
+  petNamePreference String?
+
+  applicantId String
+  applicant   Applicant @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+
+  consentPrivacy        Boolean   @default(false)
+  consentPrivacyAt      DateTime?
+  consentProcessStep1   Boolean   @default(false)
+  consentProcessStep1At DateTime?
+  consentProcessStep2   Boolean   @default(false)
+  consentProcessStep2At DateTime?
+  finalDeclaration      Boolean   @default(false)
+  finalDeclarationAt    DateTime?
+
+  pickupAvailability YesNoOther @default(yes)
+  pickupNote         String?
+
+  householdCount       Int
+  householdChangePlan  YesNoOther @default(no)
+  householdChangeNote  String?
+  householdDescription String
+  householdConsensus   String
+  primaryCaregiver     String
+
+  cohabitingAnimalsNote String
+  pastAnimalExperience  String
+  separationReasons     AppSeparationReason[]
+  separationReasonOther String?
+
+  dwellingType       DwellingType
+  tenureType         TenureType
+  petPolicy          PetPolicy
+  stayPlan           StayPlan
+  isolationSpaceNote String?
+
+  media ApplicationMedia[]
+
+  motivation           String
+  deliberationDuration String
+
+  awayHoursMin  Int?
+  awayHoursMax  Int?
+  awayHoursNote String
+
+  walkFrequency     WalkFrequency
+  walkFrequencyNote String?
+
+  careBudgetMonthly CareBudgetMonthly
+  careBudgetNote    String?
+
+  neighborConflictPlan  String
+  hierarchyConflictPlan String
+  offLeashPlaces        AppOffLeashPlace[]
+  carePlan              String
+  additionalMessage     String?
+
+  adoptOtherIfRecommended Boolean @default(false)
+
+  status       ApplicationStatus @default(pending)
+  reviewedAt   DateTime?
+  decidedAt    DateTime?
+  decidedBy    String?
+  decisionNote String?
+
   createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
-  pet       Pet       @relation(fields: [petId], references: [id])
+  @@index([petId])
+  @@index([status, createdAt])
+  @@index([applicantId])
+  @@index([createdAt])
 }
 
-enum Status {
-  PENDING
-  APPROVED
-  REJECTED
+model AppOffLeashPlace {
+  id            String              @id @default(cuid())
+  applicationId String
+  application   AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  place         OffLeashPlace
+
+  @@unique([applicationId, place])
+  @@index([applicationId])
+}
+
+model AppSeparationReason {
+  id            String              @id @default(cuid())
+  applicationId String
+  application   AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  reason        SeparationReason
+
+  @@unique([applicationId, reason])
+  @@index([applicationId])
+}
+
+model ApplicationMedia {
+  id            String              @id @default(cuid())
+  applicationId String
+  application   AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  url       String
+  mimeType  String
+  byteSize  Int?
+  checksum  String?
+  alt       String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([applicationId, order])
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @default(now()) @updatedAt
+
+  @@map("account")
+  @@unique([providerId, accountId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("verification")
 }
